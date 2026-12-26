@@ -15,7 +15,7 @@ git diff --exit-code -- src/generated/java
 ```
 
 The jar is `grasscutter-7.3.0.jar`. Integration tests also need MongoDB and the external
-[AstaPS resources](https://github.com/MeChen618/AstaPS-Resource/tree/228a5c3f22bf61702f419a5665508c7d24fae92d).
+[AstaPS resources](https://github.com/OniiShimai/AstaPS-Resource7.3).
 This snapshot includes the 7.3 runtime updates on the 7.2 baseline.
 
 ## Replay the name translation
