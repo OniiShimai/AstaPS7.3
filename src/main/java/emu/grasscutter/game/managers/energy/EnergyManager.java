@@ -28,7 +28,6 @@ import it.unimi.dsi.fastutil.ints.*;
 import it.unimi.dsi.fastutil.objects.*;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
-import lombok.Getter;
 
 public class EnergyManager extends BasePlayerManager {
     private static final Int2ObjectMap<List<EnergyDropInfo>> energyDropData =
@@ -36,7 +35,11 @@ public class EnergyManager extends BasePlayerManager {
     private static final Int2ObjectMap<List<SkillParticleGenerationInfo>>
             skillParticleGenerationData = new Int2ObjectOpenHashMap<>();
     private final Object2IntMap<EntityAvatar> avatarNormalProbabilities;
-    @Getter private boolean energyUsage;
+    private boolean energyUsage;
+
+    public boolean isEnergyUsage() {
+        return this.energyUsage;
+    }
 
     /**
      * Deduct energy only after ability confirms the burst actually started. SkillSucc alone can
@@ -473,18 +476,24 @@ public class EnergyManager extends BasePlayerManager {
 
     public boolean refillActiveEnergy() {
         var activeEntity = this.player.getTeamManager().getCurrentAvatarEntity();
-        return activeEntity.addEnergy(
-                activeEntity.getAvatar().getSkillDepot().getEnergySkillData().getCostElemVal());
+        if (activeEntity == null) return false;
+        var skillDepot = activeEntity.getAvatar().getSkillDepot();
+        if (skillDepot == null) return false;
+        var energySkill = skillDepot.getEnergySkillData();
+        if (energySkill == null || energySkill.getCostElemVal() <= 0) return false;
+        return activeEntity.addEnergy(energySkill.getCostElemVal());
     }
 
     public void refillTeamEnergy(PropChangeReason changeReason, boolean isFlat) {
         for (var entityAvatar : this.player.getTeamManager().getActiveTeam()) {
-
+            if (entityAvatar == null) continue;
             var skillDepot = entityAvatar.getAvatar().getSkillDepot();
-            if (skillDepot != null) {
-                entityAvatar.addEnergy(
-                        skillDepot.getEnergySkillData().getCostElemVal(), changeReason, isFlat);
-            }
+            if (skillDepot == null) continue;
+            // Some valid avatars (for example an elementless Traveler) have no energy skill
+            // record. They still benefit from energyUsage=false, but there is no burst cost to refill.
+            var energySkill = skillDepot.getEnergySkillData();
+            if (energySkill == null || energySkill.getCostElemVal() <= 0) continue;
+            entityAvatar.addEnergy(energySkill.getCostElemVal(), changeReason, isFlat);
         }
     }
 
